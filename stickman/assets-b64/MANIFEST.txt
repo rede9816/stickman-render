@@ -1,0 +1,7 @@
+narasi.mp3 stickman/audio/narasi.mp3
+bgm.mp3 stickman/audio/bgm.mp3
+click.ogg stickman/audio/click.ogg
+confirm.ogg stickman/audio/confirm.ogg
+pop.ogg stickman/audio/pop.ogg
+swish.ogg stickman/audio/swish.ogg
+Poppins-Bold.ttf stickman/animation/assets/fonts/Poppins-Bold.ttf
