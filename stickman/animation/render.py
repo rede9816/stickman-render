@@ -63,18 +63,18 @@ def typography(p, t):
             lines = ['Bar penuh']
         y0 = 118 - (len(lines) - 1) * (size * .62)
         for i, line in enumerate(lines):
-            color = CYAN if (closing and i == len(lines) - 1) else WHITE
+            color = '#0b7d8c' if (closing and i == len(lines) - 1) else '#17324a'
             if txt.startswith('Yang sempit'):
-                color = GOLD
+                color = '#b35c12'
             caption(p, 270, y0 + i * size * 1.24, [(line, color)], size, t,
                     start, end, pop=.04)
     # penanda hook kecil di detik pertama tidak perlu: bar+spinner sudah besar
 
 
 def background(w, h):
-    top = np.array([7, 13, 28], dtype=float)
-    mid = np.array([10, 22, 42], dtype=float)
-    bot = np.array([6, 10, 20], dtype=float)
+    top = np.array([140, 205, 240], dtype=float)
+    mid = np.array([253, 238, 203], dtype=float)
+    bot = np.array([247, 217, 168], dtype=float)
     grad = np.zeros((h, 1, 3))
     for y in range(h):
         q = y / max(1, h - 1)
@@ -93,12 +93,14 @@ def frame(t, width=1080, antialias=2):
         _BG_CACHE[(w, h)] = background(w, h)
     im = _BG_CACHE[(w, h)].copy()
     p = StagePainter(im)
-    # bintang latar atas (area caption)
-    for i in range(40):
-        sx = (i * 137) % 532 + 4
-        sy = 12 + (i * 53) % 170
-        tw = .25 + .3 * math.sin(t * 1.8 + i)
-        p.ellipse((sx - 1.6, sy - 1.6, sx + 1.6, sy + 1.6), '#cfe8f2', a=max(.05, tw))
+    # matahari + awan lembut latar atas (area caption)
+    p.glow(486, 54, 86, '#ffdf8a', .55)
+    p.ellipse((462, 30, 510, 78), '#ffd34d', '#e8a91c', 2)
+    for i in range(7):
+        sx = (i * 83 + int(t * 6)) % 580 - 20
+        sy = 26 + (i * 37) % 140
+        p.ellipse((sx - 34, sy - 11, sx + 34, sy + 11), '#ffffff', a=.55)
+        p.ellipse((sx - 20, sy - 18, sx + 22, sy + 8), '#ffffff', a=.55)
     draw_scene(p, t)
     typography(p, t)
     if antialias != 1:

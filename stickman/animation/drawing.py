@@ -140,8 +140,8 @@ def text_sprite(spans, size, glow=True):
     dg = ImageDraw.Draw(shine); de = ImageDraw.Draw(edge)
     x = pad; y = pad+asc
     for (s, c), w in zip(spans, widths):
-        ds.text((x+size*.018, y+size*.045), s, font=f, anchor='ls', fill=(0, 0, 0, 195),
-                stroke_width=max(1, round(size*.022)), stroke_fill=(0, 0, 0, 170))
+        ds.text((x+size*.018, y+size*.045), s, font=f, anchor='ls', fill=(255, 250, 235, 210),
+                stroke_width=max(1, round(size*.022)), stroke_fill=(255, 250, 235, 190))
         if glow:
             de.text((x, y), s, font=f, anchor='ls', fill=(*rgb(c), 58 if c == WHITE else 100),
                     stroke_width=round(size*.018))
@@ -149,7 +149,7 @@ def text_sprite(spans, size, glow=True):
                 dg.text((x, y), s, font=f, anchor='ls', fill=(*rgb(c), 140),
                         stroke_width=round(size*.028))
         di.text((x, y), s, font=f, anchor='ls', fill=(*rgb(c), 255),
-                stroke_width=max(1, round(size*.010)), stroke_fill=(7, 9, 14, 245))
+                stroke_width=max(1, round(size*.010)), stroke_fill=(255, 255, 255, 230))
         x += w
     shade = shade.filter(ImageFilter.GaussianBlur(size*.035))
     shine = shine.filter(ImageFilter.GaussianBlur(size*.20))
