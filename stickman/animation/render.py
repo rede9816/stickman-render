@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render stickman B10 sinyal HP: 1080x1920, 30fps, yuv420p.
+"""Render stickman B3 Retro TV sinyal HP: 1080x1920, 30fps, yuv420p.
 
 python3 animation/render.py --output picture.mp4 [--width 1080]
     [--start S --end E] [--frame T] [--contact]
@@ -30,7 +30,7 @@ class StagePainter(Painter):
         return StagePainter(im, self.zoom, self.offset)
 
 
-def wrap(text_value, size, p, max_w=492):
+def wrap(text_value, size, p, max_w=438):
     f = font(round(size * p.scale))
     words = text_value.split()
     lines, cur = [], ''
@@ -55,26 +55,26 @@ def typography(p, t):
         if not (start <= t < end):
             continue
         closing = start >= 22.0
-        size = 35 if closing else 29
-        lines = wrap(txt, size, p)
+        size = 32 if closing else 26
+        lines = wrap(txt.upper(), size, p)
         if closing and txt.startswith('bukan berarti'):
             lines = ['≠ internet cepat.']
         if closing and txt.startswith('Bar penuh'):
             lines = ['Bar penuh']
         y0 = 118 - (len(lines) - 1) * (size * .62)
         for i, line in enumerate(lines):
-            color = '#0b7d8c' if (closing and i == len(lines) - 1) else '#17324a'
+            color = '#e0483e' if (closing and i == len(lines) - 1) else '#f5f6f6'
             if txt.startswith('Yang sempit'):
-                color = '#b35c12'
+                color = '#e0483e'
             caption(p, 270, y0 + i * size * 1.24, [(line, color)], size, t,
                     start, end, pop=.04)
     # penanda hook kecil di detik pertama tidak perlu: bar+spinner sudah besar
 
 
 def background(w, h):
-    top = np.array([140, 205, 240], dtype=float)
-    mid = np.array([253, 238, 203], dtype=float)
-    bot = np.array([247, 217, 168], dtype=float)
+    top = np.array([16, 20, 24], dtype=float)
+    mid = np.array([10, 13, 16], dtype=float)
+    bot = np.array([6, 8, 10], dtype=float)
     grad = np.zeros((h, 1, 3))
     for y in range(h):
         q = y / max(1, h - 1)
@@ -93,19 +93,68 @@ def frame(t, width=1080, antialias=2):
         _BG_CACHE[(w, h)] = background(w, h)
     im = _BG_CACHE[(w, h)].copy()
     p = StagePainter(im)
-    # matahari + awan lembut latar atas (area caption)
-    p.glow(486, 54, 86, '#ffdf8a', .55)
-    p.ellipse((462, 30, 510, 78), '#ffd34d', '#e8a91c', 2)
-    for i in range(7):
-        sx = (i * 83 + int(t * 6)) % 580 - 20
-        sy = 26 + (i * 37) % 140
-        p.ellipse((sx - 34, sy - 11, sx + 34, sy + 11), '#ffffff', a=.55)
-        p.ellipse((sx - 20, sy - 18, sx + 22, sy + 8), '#ffffff', a=.55)
     draw_scene(p, t)
-    typography(p, t)
     if antialias != 1:
         im = im.resize((width, round(width * 16 / 9)), Image.Resampling.LANCZOS)
-    return im
+    im = crt_finish(im, t, strength=1.0)
+    # caption digambar setelah finish CRT supaya inti huruf tetap tajam (kontrak B3)
+    p = StagePainter(im)
+    typography(p, t)
+    bezel_hud(p, t)
+    return crt_finish(im, t, strength=0.35)
+
+
+def crt_finish(im, t, strength=1.0):
+    """Finish televisi analog hemat: bloom lembut, fringe kromatik, scanline,
+    vignette, noise tipis deterministik, pita terang bergulir sangat halus."""
+    from PIL import ImageFilter
+    arr = np.asarray(im).astype(np.float32)
+    h, w = arr.shape[:2]
+    # bloom: bagian terang dibaurkan balik
+    blur = np.asarray(im.filter(ImageFilter.GaussianBlur(max(2, w // 270)))).astype(np.float32)
+    bright = np.clip(blur - 90, 0, None) / 165.0
+    arr = arr + blur * bright * 0.35 * strength
+    # fringe kromatik: R geser kiri, B geser kanan (cool left / warm right)
+    shift = max(1, round(w / 540))
+    arr[:, :, 0] = np.roll(arr[:, :, 0], -shift, axis=1)
+    arr[:, :, 2] = np.roll(arr[:, :, 2], shift, axis=1)
+    # scanline halus
+    rows = np.ones((h, 1, 1), dtype=np.float32)
+    period = max(3, round(h / 480))
+    rows[period - 1::period] = 1.0 - 0.16 * strength
+    arr *= rows
+    # pita terang bergulir sangat halus
+    band_y = ((t * 0.07) % 1.3 - 0.15) * h
+    yy = np.arange(h, dtype=np.float32).reshape(h, 1, 1)
+    arr += np.exp(-((yy - band_y) ** 2) / (2 * (h * 0.05) ** 2)) * 7.0 * strength
+    # noise tipis deterministik per frame
+    rng = np.random.default_rng(int(t * FPS * 7) + 11)
+    arr += rng.normal(0, 2.2 * strength, (h, w, 1)).astype(np.float32)
+    # vignette
+    yv, xv = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = ((xv - w / 2) / (w * 0.72)) ** 2 + ((yv - h / 2) / (h * 0.62)) ** 2
+    arr *= (1.0 - 0.38 * strength * np.clip(d - 0.55, 0, 1)).reshape(h, w, 1)
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+
+
+def bezel_hud(p, t):
+    """Bingkai layar TV jadul + penanda kanal hemat."""
+    p.rect((7, 7, 533, 953), '#000000', '#394248', 2.2, 26, a=0.0)
+    # garis bingkai dalam (glow tepi layar)
+    for inset, col, a in [(10, '#5c686e', .9), (16, '#222a2f', .8)]:
+        p.d.rounded_rectangle(
+            (*p.p((inset, inset)), *p.p((540 - inset, 960 - inset))),
+            radius=24 * p.scale, outline=p.alpha(col, a),
+            width=max(1, round(2.4 * p.scale)))
+    # penanda kanal + jam siaran (hemat, sudut atas)
+    f = font(round(15 * p.scale))
+    p.d.text(p.p((30, 34)), 'CH 03', font=f, fill=p.alpha('#9aa4a8', .85), anchor='lm')
+    tc = f'{int(t // 60):02d}:{int(t % 60):02d}'
+    p.d.text(p.p((510, 34)), tc, font=f, fill=p.alpha('#9aa4a8', .85), anchor='rm')
+    if int(t * 1.4) % 2 == 0:
+        p.ellipse((450, 52, 460, 62), '#e0483e', a=.9)
+    p.d.text(p.p((510, 57)), 'ON AIR', font=font(round(12 * p.scale)),
+             fill=p.alpha('#9aa4a8', .8), anchor='rm')
 
 
 def main():
