@@ -1,0 +1,82 @@
+name: Render Stickman
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'stickman/**'
+      - '.github/workflows/render-stickman.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ffmpeg + Python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install --quiet Pillow numpy
+          ffmpeg -version | head -1
+          node --version
+
+      - name: Decode base64 assets (audio + font)
+        run: |
+          while read -r name dest; do
+            mkdir -p "$(dirname "$dest")"
+            cat stickman/assets-b64/"$name".part*.b64 | base64 -d > "$dest"
+            echo "$name -> $dest ($(stat -c%s "$dest") bytes)"
+          done < stickman/assets-b64/MANIFEST.txt
+
+      - name: Render picture (1080x1920, 30fps)
+        run: |
+          mkdir -p build
+          python3 stickman/animation/render.py --output build/picture.mp4 --width 1080
+
+      - name: Mix audio (narasi + BGM + SFX)
+        run: node stickman/scripts/b-audio-mixer.mjs stickman/mix-spec.json
+
+      - name: Mux picture + audio
+        run: node stickman/scripts/b-mux.mjs build/picture.mp4 build/audio-final.m4a stickman-b10-sinyal.mp4
+
+      - name: Verify output (1080x1920, 30fps, yuv420p, durasi)
+        run: |
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt,duration -show_entries format=duration,size -of default=noprint_wrappers=1 stickman-b10-sinyal.mp4
+          python3 - <<'PY'
+          import json, subprocess, sys
+          probe = json.loads(subprocess.check_output([
+              'ffprobe', '-v', 'error', '-show_streams', '-show_format',
+              '-of', 'json', 'stickman-b10-sinyal.mp4']))
+          v = next(s for s in probe['streams'] if s['codec_type'] == 'video')
+          a = next(s for s in probe['streams'] if s['codec_type'] == 'audio')
+          dur = float(probe['format']['duration'])
+          checks = {
+              'width=1080': v['width'] == 1080,
+              'height=1920': v['height'] == 1920,
+              'fps=30': v['r_frame_rate'] == '30/1',
+              'pix_fmt=yuv420p': v['pix_fmt'] == 'yuv420p',
+              'audio=aac': a['codec_name'] == 'aac',
+              'duration~25.7': abs(dur - 25.7) < 0.15,
+          }
+          print(checks, 'duration=', dur)
+          if not all(checks.values()):
+              sys.exit('VERIFIKASI GAGAL')
+          print('VERIFIKASI OK')
+          PY
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "stickman-${{ github.run_number }}" \
+            stickman-b10-sinyal.mp4 \
+            --title "Stickman B10 sinyal #${{ github.run_number }}" \
+            --notes "Video contoh stickman B10: sinyal penuh tapi video muter terus. 1080x1920, 30fps, yuv420p, 25,7 detik. BGM: Cipher - Kevin MacLeod (incompetech.com), CC-BY 4.0."
