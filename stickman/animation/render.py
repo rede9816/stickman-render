@@ -129,7 +129,7 @@ def crt_finish(im, t, strength=1.0):
     arr += np.exp(-((yy - band_y) ** 2) / (2 * (h * 0.05) ** 2)) * 7.0 * strength
     # noise tipis deterministik per frame
     rng = np.random.default_rng(int(t * FPS * 7) + 11)
-    arr += rng.normal(0, 2.2 * strength, (h, w, 1)).astype(np.float32)
+    arr += rng.normal(0, 0.8 * strength, (h, w, 1)).astype(np.float32)
     # vignette
     yv, xv = np.mgrid[0:h, 0:w].astype(np.float32)
     d = ((xv - w / 2) / (w * 0.72)) ** 2 + ((yv - h / 2) / (h * 0.62)) ** 2
