@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render stickman B9 Whiteboard sinyal HP: 1080x1920, 30fps, yuv420p.
+"""Render stickman B7 Pixel Theater sinyal HP: 1080x1920, 30fps, yuv420p.
 
 python3 animation/render.py --output picture.mp4 [--width 1080]
     [--start S --end E] [--frame T] [--contact]
@@ -30,7 +30,7 @@ class StagePainter(Painter):
         return StagePainter(im, self.zoom, self.offset)
 
 
-def wrap(text_value, size, p, max_w=492):
+def wrap(text_value, size, p, max_w=428):
     f = font(round(size * p.scale))
     words = text_value.split()
     lines, cur = [], ''
@@ -63,18 +63,18 @@ def typography(p, t):
             lines = ['Bar penuh']
         y0 = 118 - (len(lines) - 1) * (size * .62)
         for i, line in enumerate(lines):
-            color = '#d43a2e' if (closing and i == len(lines) - 1) else '#1a1a1a'
+            color = '#ffd34d' if (closing and i == len(lines) - 1) else '#ffffff'
             if txt.startswith('Yang sempit'):
-                color = '#d43a2e'
+                color = '#ffd34d'
             caption(p, 270, y0 + i * size * 1.24, [(line, color)], size, t,
-                    start, end, pop=.04, glow=False)
+                    start, end, pop=.04)
     # penanda hook kecil di detik pertama tidak perlu: bar+spinner sudah besar
 
 
 def background(w, h):
-    top = np.array([255, 255, 255], dtype=float)
-    mid = np.array([252, 252, 250], dtype=float)
-    bot = np.array([246, 246, 243], dtype=float)
+    top = np.array([24, 28, 52], dtype=float)
+    mid = np.array([38, 44, 78], dtype=float)
+    bot = np.array([16, 18, 36], dtype=float)
     grad = np.zeros((h, 1, 3))
     for y in range(h):
         q = y / max(1, h - 1)
@@ -93,19 +93,42 @@ def frame(t, width=1080, antialias=2):
         _BG_CACHE[(w, h)] = background(w, h)
     im = _BG_CACHE[(w, h)].copy()
     p = StagePainter(im)
-    # bingkai papan tulis tipis + nampan spidol di bawah
-    p.rect((10, 10, 530, 950), '#ffffff', '#c9c9c9', 2, 8, a=0.0)
-    p.d.rounded_rectangle((*p.p((10, 10)), *p.p((530, 950))),
-                          radius=8 * p.scale, outline=p.alpha('#c9c9c9', 1),
-                          width=max(1, round(2 * p.scale)))
+    # bintang pixel latar panggung
+    for i in range(46):
+        sx = (i * 97) % 536 + 2
+        sy = (i * 61) % 210 + 4
+        tw = .35 + .65 * abs(((t * .8 + i * .37) % 1) - .5) * 2
+        p.rect((sx, sy, sx + 4, sy + 4), '#ffffff', a=tw)
     draw_scene(p, t)
-    # spidol merah di nampan bawah papan
-    p.rect((196, 928, 316, 942), '#ffffff', '#1a1a1a', 2, 7)
-    p.rect((316, 928, 348, 942), '#d43a2e', '#1a1a1a', 2, 7)
+    theater_frame(p, t)
+    # kanvas logis pixel 180x320, upscale nearest ke lebar final
+    logical_w = max(90, width // 6)
+    im = im.resize((logical_w, round(logical_w * 16 / 9)), Image.Resampling.BOX)
+    im = im.quantize(colors=128).convert('RGB')
+    im = im.resize((width, round(width * 16 / 9)), Image.Resampling.NEAREST)
+    # caption setelah upscale supaya tetap terbaca, bayangan blok pixel
+    p = StagePainter(im)
     typography(p, t)
-    if antialias != 1:
-        im = im.resize((width, round(width * 16 / 9)), Image.Resampling.LANCZOS)
     return im
+
+
+def theater_frame(p, t):
+    """Tirai teater pixel kiri/kanan + valance atas + lampu panggung."""
+    for side in (0, 1):
+        x0 = 0 if side == 0 else 500
+        for i in range(5):
+            shade = '#a52a24' if i % 2 else '#c23a30'
+            p.rect((x0 + i * 8, 0, x0 + i * 8 + 8, 960), shade)
+        p.rect((x0 + (36 if side == 0 else 0), 0, x0 + (40 if side == 0 else 4), 960), '#7e1f18')
+    for i in range(27):
+        shade = '#a52a24' if i % 2 else '#c23a30'
+        drop = 34 + (10 if i % 2 else 0)
+        p.rect((40 + i * 17, 0, 40 + i * 17 + 17, drop), shade)
+    p.rect((40, 44, 500, 50), '#ffd34d')
+    for i in range(9):
+        lx = 70 + i * 50
+        on = (int(t * 2) + i) % 2 == 0
+        p.ellipse((lx - 6, 56, lx + 6, 68), '#ffd34d' if on else '#8a6a1c')
 
 
 def main():
