@@ -5,59 +5,66 @@
   "bgmGain": 0.1,
   "cues": [
     {
-      "time": 3.2,
+      "time": 2.05,
       "sfx": "stickman/audio/click.ogg",
       "gain": 0.3
     },
     {
-      "time": 4.55,
-      "sfx": "stickman/audio/click.ogg",
-      "gain": 0.3
-    },
-    {
-      "time": 5.5,
-      "sfx": "stickman/audio/click.ogg",
-      "gain": 0.3
-    },
-    {
-      "time": 7.0,
+      "time": 4.2,
       "sfx": "stickman/audio/swish.ogg",
-      "gain": 0.35,
+      "gain": 0.32,
       "maxDur": 0.8
     },
     {
-      "time": 10.0,
+      "time": 6.0,
+      "sfx": "stickman/audio/click.ogg",
+      "gain": 0.28
+    },
+    {
+      "time": 8.2,
       "sfx": "stickman/audio/pop.ogg",
       "gain": 0.3,
       "maxDur": 0.6
     },
     {
-      "time": 12.3,
+      "time": 10.3,
       "sfx": "stickman/audio/pop.ogg",
-      "gain": 0.28,
+      "gain": 0.34,
       "maxDur": 0.6
     },
     {
-      "time": 15.05,
+      "time": 12.65,
       "sfx": "stickman/audio/swish.ogg",
-      "gain": 0.35,
+      "gain": 0.32,
       "maxDur": 0.8
     },
     {
-      "time": 18.0,
+      "time": 15.25,
       "sfx": "stickman/audio/pop.ogg",
-      "gain": 0.28,
+      "gain": 0.34,
       "maxDur": 0.6
     },
     {
-      "time": 22.05,
+      "time": 16.25,
+      "sfx": "stickman/audio/pop.ogg",
+      "gain": 0.34,
+      "maxDur": 0.6
+    },
+    {
+      "time": 17.0,
       "sfx": "stickman/audio/confirm.ogg",
-      "gain": 0.32
+      "gain": 0.36
     },
     {
-      "time": 24.1,
-      "sfx": "stickman/audio/pop.ogg",
+      "time": 18.65,
+      "sfx": "stickman/audio/swish.ogg",
       "gain": 0.3,
+      "maxDur": 0.8
+    },
+    {
+      "time": 24.8,
+      "sfx": "stickman/audio/pop.ogg",
+      "gain": 0.32,
       "maxDur": 0.6
     }
   ],

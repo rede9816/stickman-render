@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render stickman B7 Pixel Theater sinyal HP: 1080x1920, 30fps, yuv420p.
+"""Render stickman B10 doomscrolling: 1080x1920, 30fps, yuv420p.
 
 python3 animation/render.py --output picture.mp4 [--width 1080]
     [--start S --end E] [--frame T] [--contact]
@@ -30,7 +30,7 @@ class StagePainter(Painter):
         return StagePainter(im, self.zoom, self.offset)
 
 
-def wrap(text_value, size, p, max_w=428):
+def wrap(text_value, size, p, max_w=492):
     f = font(round(size * p.scale))
     words = text_value.split()
     lines, cur = [], ''
@@ -50,31 +50,27 @@ def typography(p, t):
     for cap in CAPTIONS:
         start, end, txt = cap['start'], cap['end'], cap['text']
         # frasa terakhir diperpanjang sampai akhir ekor visual
-        if txt.startswith('Yang sempit'):
+        if txt.startswith('Tidurku'):
             end = DURATION
         if not (start <= t < end):
             continue
-        closing = start >= 22.0
+        closing = start >= 21.9
         size = 35 if closing else 29
         lines = wrap(txt, size, p)
-        if closing and txt.startswith('bukan berarti'):
-            lines = ['≠ internet cepat.']
-        if closing and txt.startswith('Bar penuh'):
-            lines = ['Bar penuh']
         y0 = 118 - (len(lines) - 1) * (size * .62)
         for i, line in enumerate(lines):
-            color = '#ffd34d' if (closing and i == len(lines) - 1) else '#ffffff'
-            if txt.startswith('Yang sempit'):
-                color = '#ffd34d'
+            color = CYAN if (closing and i == len(lines) - 1) else WHITE
+            if txt.startswith('Tidurku'):
+                color = GOLD
             caption(p, 270, y0 + i * size * 1.24, [(line, color)], size, t,
                     start, end, pop=.04)
     # penanda hook kecil di detik pertama tidak perlu: bar+spinner sudah besar
 
 
 def background(w, h):
-    top = np.array([24, 28, 52], dtype=float)
-    mid = np.array([38, 44, 78], dtype=float)
-    bot = np.array([16, 18, 36], dtype=float)
+    top = np.array([7, 13, 28], dtype=float)
+    mid = np.array([10, 22, 42], dtype=float)
+    bot = np.array([6, 10, 20], dtype=float)
     grad = np.zeros((h, 1, 3))
     for y in range(h):
         q = y / max(1, h - 1)
@@ -93,42 +89,17 @@ def frame(t, width=1080, antialias=2):
         _BG_CACHE[(w, h)] = background(w, h)
     im = _BG_CACHE[(w, h)].copy()
     p = StagePainter(im)
-    # bintang pixel latar panggung
-    for i in range(46):
-        sx = (i * 97) % 536 + 2
-        sy = (i * 61) % 210 + 4
-        tw = .35 + .65 * abs(((t * .8 + i * .37) % 1) - .5) * 2
-        p.rect((sx, sy, sx + 4, sy + 4), '#ffffff', a=tw)
+    # bintang latar atas (area caption)
+    for i in range(40):
+        sx = (i * 137) % 532 + 4
+        sy = 12 + (i * 53) % 170
+        tw = .25 + .3 * math.sin(t * 1.8 + i)
+        p.ellipse((sx - 1.6, sy - 1.6, sx + 1.6, sy + 1.6), '#cfe8f2', a=max(.05, tw))
     draw_scene(p, t)
-    theater_frame(p, t)
-    # kanvas logis pixel 180x320, upscale nearest ke lebar final
-    logical_w = max(90, width // 6)
-    im = im.resize((logical_w, round(logical_w * 16 / 9)), Image.Resampling.BOX)
-    im = im.quantize(colors=128).convert('RGB')
-    im = im.resize((width, round(width * 16 / 9)), Image.Resampling.NEAREST)
-    # caption setelah upscale supaya tetap terbaca, bayangan blok pixel
-    p = StagePainter(im)
     typography(p, t)
+    if antialias != 1:
+        im = im.resize((width, round(width * 16 / 9)), Image.Resampling.LANCZOS)
     return im
-
-
-def theater_frame(p, t):
-    """Tirai teater pixel kiri/kanan + valance atas + lampu panggung."""
-    for side in (0, 1):
-        x0 = 0 if side == 0 else 500
-        for i in range(5):
-            shade = '#a52a24' if i % 2 else '#c23a30'
-            p.rect((x0 + i * 8, 0, x0 + i * 8 + 8, 960), shade)
-        p.rect((x0 + (36 if side == 0 else 0), 0, x0 + (40 if side == 0 else 4), 960), '#7e1f18')
-    for i in range(27):
-        shade = '#a52a24' if i % 2 else '#c23a30'
-        drop = 34 + (10 if i % 2 else 0)
-        p.rect((40 + i * 17, 0, 40 + i * 17 + 17, drop), shade)
-    p.rect((40, 44, 500, 50), '#ffd34d')
-    for i in range(9):
-        lx = 70 + i * 50
-        on = (int(t * 2) + i) % 2 == 0
-        p.ellipse((lx - 6, 56, lx + 6, 68), '#ffd34d' if on else '#8a6a1c')
 
 
 def main():
